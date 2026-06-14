@@ -463,7 +463,13 @@ function serveMockData(query, res) {
   res.json(expandedChannels);
 }
 
-app.listen(PORT, () => {
-  console.log(`Server is running at http://localhost:${PORT}`);
-  console.log(`Using YouTube API Key: ${YOUTUBE_API_KEY ? 'Yes' : 'No (Using Mock Fallback)'}`);
-});
+// For local development
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server is running at http://localhost:${PORT}`);
+    console.log(`Using YouTube API Key: ${YOUTUBE_API_KEY ? 'Yes' : 'No (Using Mock Fallback)'}`);
+  });
+}
+
+// Export the Express app for Vercel Serverless Functions
+module.exports = app;
