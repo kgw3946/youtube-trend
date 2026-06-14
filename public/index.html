@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YT-Trend | 유튜브 인플루언서 트렌드 분석</title>
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Background Glows -->
+  <div class="glow-bg bg-purple"></div>
+  <div class="glow-bg bg-cyan"></div>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="main-header">
+      <div class="logo">
+        <i data-lucide="trending-up" class="logo-icon"></i>
+        <h1>YT-<span>Trend</span></h1>
+      </div>
+      <p class="subtitle">실시간 유튜브 인플루언서 트렌드 & 채널 성능 분석 플랫폼</p>
+    </header>
+
+    <!-- Search Section -->
+    <section class="search-section">
+      <div class="search-box-wrapper">
+        <div class="search-box">
+          <select id="keywordSelect" class="search-select">
+            <option value="">직접 입력</option>
+            <option value="IT테크">IT/테크</option>
+            <option value="요리 먹방">요리/먹방</option>
+            <option value="게임 실황">게임</option>
+            <option value="뷰티 메이크업">뷰티/패션</option>
+            <option value="여행 브이로그">여행/일상</option>
+            <option value="음악 버스킹">음악/예술</option>
+            <option value="주식 금융">재테크/금융</option>
+            <option value="스포츠 운동">스포츠/운동</option>
+            <option value="반려동물">반려동물</option>
+          </select>
+          <div class="search-divider"></div>
+          <i data-lucide="search" class="search-icon"></i>
+          <input type="text" id="searchInput" placeholder="분석하고 싶은 키워드를 입력하세요 (예: IT, 요리, 게임, 뷰티...)" autocomplete="off">
+          <button id="searchButton" class="btn btn-primary">
+            <span>분석하기</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Search Chips -->
+      <div class="quick-tags">
+        <span class="tag-label">추천 키워드:</span>
+        <button class="tag-chip" data-keyword="IT테크">#IT/테크</button>
+        <button class="tag-chip" data-keyword="요리 먹방">#요리/먹방</button>
+        <button class="tag-chip" data-keyword="게임 실황">#게임</button>
+        <button class="tag-chip" data-keyword="뷰티 메이크업">#뷰티/패션</button>
+        <button class="tag-chip" data-keyword="여행 브이로그">#여행/일상</button>
+      </div>
+    </section>
+
+    <!-- Compare Floating Bar (Appears when channels are selected for comparison) -->
+    <div id="compareBar" class="compare-bar hidden">
+      <div class="compare-info">
+        <i data-lucide="sliders" class="compare-bar-icon"></i>
+        <span>채널 비교 분석 (<strong id="compareCount">0</strong>/3 선택됨)</span>
+        <div id="compareThumbnails" class="compare-thumbnails"></div>
+      </div>
+      <div class="compare-actions">
+        <button id="clearCompareBtn" class="btn btn-secondary btn-sm">초기화</button>
+        <button id="compareSubmitBtn" class="btn btn-accent btn-sm">비교 보고서 보기</button>
+      </div>
+    </div>
+
+    <!-- Comparison Dashboard (Hidden by default, shown when user clicks compare button) -->
+    <section id="comparisonSection" class="comparison-section hidden">
+      <div class="section-header">
+        <div class="section-title">
+          <i data-lucide="bar-chart-2"></i>
+          <h2>인플루언서 비교 대시보드</h2>
+        </div>
+        <button id="closeComparisonBtn" class="btn btn-icon" title="닫기">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      
+      <div class="comparison-grid">
+        <!-- Growth Chart Comparison -->
+        <div class="card comparison-chart-card">
+          <h3>구독자 성장 추이 비교</h3>
+          <div class="chart-container">
+            <canvas id="compareChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Metric Table Comparison -->
+        <div class="card comparison-table-card">
+          <h3>상세 지표 비교</h3>
+          <div class="table-responsive">
+            <table class="compare-table">
+              <thead>
+                <tr id="compareTableHeader">
+                  <th>분석 지표</th>
+                  <!-- Dynamic channel headers -->
+                </tr>
+              </thead>
+              <tbody id="compareTableBody">
+                <!-- Dynamic comparison rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Results Section -->
+    <main class="results-container">
+      <div id="welcomeMessage" class="welcome-card">
+        <i data-lucide="youtube" class="welcome-icon"></i>
+        <h2>유튜브 키워드를 입력해 트렌드를 분석해보세요!</h2>
+        <p>인플루언서들의 구독자 성장세, 최근 최다 조회수 비디오, 채널 인게이지먼트 비율 등의 트렌드를 실시간으로 모니터링할 수 있습니다.</p>
+      </div>
+
+      <!-- Rising Spotlight Section (TOP 3 Rising YouTubers) -->
+      <div id="risingSpotlight" class="rising-spotlight hidden">
+        <div class="spotlight-header">
+          <div class="spotlight-title">
+            <i data-lucide="zap" class="spotlight-icon"></i>
+            <h2>🔥 요즘 새롭게 뜨고 있는 루키 크리에이터 TOP 3</h2>
+          </div>
+          <p class="spotlight-desc">채널 개설 시점 대비 높은 인게이지먼트와 평균 조회수 상승률을 기록 중인 성장세 루키 채널입니다.</p>
+        </div>
+        <div id="risingGrid" class="rising-grid">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+
+      <!-- Loading Skeleton Grid -->
+      <div id="loadingState" class="channels-grid hidden">
+        <!-- Skeleton Card 1 -->
+        <div class="card skeleton-card">
+          <div class="skeleton skeleton-avatar"></div>
+          <div class="skeleton skeleton-title"></div>
+          <div class="skeleton skeleton-subtitle"></div>
+          <div class="skeleton-stats">
+            <div class="skeleton skeleton-stat"></div>
+            <div class="skeleton skeleton-stat"></div>
+            <div class="skeleton skeleton-stat"></div>
+          </div>
+        </div>
+        <!-- Skeleton Card 2 -->
+        <div class="card skeleton-card">
+          <div class="skeleton skeleton-avatar"></div>
+          <div class="skeleton skeleton-title"></div>
+          <div class="skeleton skeleton-subtitle"></div>
+          <div class="skeleton-stats">
+            <div class="skeleton skeleton-stat"></div>
+            <div class="skeleton skeleton-stat"></div>
+            <div class="skeleton skeleton-stat"></div>
+          </div>
+        </div>
+        <!-- Skeleton Card 3 -->
+        <div class="card skeleton-card">
+          <div class="skeleton skeleton-avatar"></div>
+          <div class="skeleton skeleton-title"></div>
+          <div class="skeleton skeleton-subtitle"></div>
+          <div class="skeleton-stats">
+            <div class="skeleton skeleton-stat"></div>
+            <div class="skeleton skeleton-stat"></div>
+            <div class="skeleton skeleton-stat"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- No Results State -->
+      <div id="noResultsState" class="welcome-card hidden">
+        <i data-lucide="alert-circle" class="error-icon"></i>
+        <h2>검색 결과가 없습니다.</h2>
+        <p>다른 검색어를 입력해보시거나, 유튜브 API 호출 제한을 확인해보세요.</p>
+      </div>
+
+      <!-- Channels Content Grid -->
+      <div id="channelsGrid" class="channels-grid hidden">
+        <!-- Dynamic Channel Cards injected by JS -->
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>&copy; 2026 YT-Trend. Designed with Glassmorphic Premium Styles. Powered by YouTube API v3.</p>
+    </footer>
+  </div>
+
+  <!-- Channel Details Modal -->
+  <div id="detailsModal" class="modal-overlay hidden">
+    <div class="modal-container">
+      <button id="closeModalBtn" class="modal-close" title="닫기">
+        <i data-lucide="x"></i>
+      </button>
+      
+      <!-- Banner Image -->
+      <div class="modal-banner-wrapper">
+        <img id="modalBanner" src="" alt="Channel Banner" class="modal-banner">
+        <div class="modal-banner-overlay"></div>
+      </div>
+
+      <!-- Modal Content Header -->
+      <div class="modal-header-content">
+        <img id="modalAvatar" src="" alt="Channel Avatar" class="modal-avatar">
+        <div class="modal-title-area">
+          <div class="modal-title-row">
+            <h2 id="modalTitle">채널 이름</h2>
+            <span id="modalCategory" class="badge badge-primary">카테고리</span>
+          </div>
+          <p id="modalHandle" class="modal-handle">@handle</p>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body">
+        <div class="modal-grid">
+          <!-- Stats Panel -->
+          <div class="modal-stats-panel">
+            <h3>핵심 분석 지표</h3>
+            <div class="stats-badges-grid">
+              <div class="stat-badge">
+                <span class="stat-badge-label">구독자 수</span>
+                <span id="statSubscribers" class="stat-badge-value">0</span>
+              </div>
+              <div class="stat-badge">
+                <span class="stat-badge-label">인게이지먼트 비율</span>
+                <span id="statEngagement" class="stat-badge-value">0%</span>
+              </div>
+              <div class="stat-badge">
+                <span class="stat-badge-label">최근 평균 조회수</span>
+                <span id="statAvgViews" class="stat-badge-value">0</span>
+              </div>
+              <div class="stat-badge">
+                <span class="stat-badge-label">총 업로드 영상</span>
+                <span id="statVideos" class="stat-badge-value">0</span>
+              </div>
+              <div class="stat-badge">
+                <span class="stat-badge-label">누적 조회수</span>
+                <span id="statTotalViews" class="stat-badge-value">0</span>
+              </div>
+              <div class="stat-badge">
+                <span class="stat-badge-label">채널 연령</span>
+                <span id="statAge" class="stat-badge-value">0</span>
+              </div>
+            </div>
+            
+            <div class="modal-description-wrapper">
+              <h4>채널 소개</h4>
+              <p id="modalDescription" class="modal-description">채널 설명글이 들어갈 공간입니다.</p>
+            </div>
+          </div>
+
+          <!-- Growth Chart Panel -->
+          <div class="modal-chart-panel">
+            <h3>구독자 성장 추이 (최근 12개월)</h3>
+            <div class="chart-container">
+              <canvas id="growthChart"></canvas>
+            </div>
+            <p class="chart-disclaimer">* 채널 생성 시점과 통계 데이터(영상 수, 누적 조회수, 구독자 수)를 종합한 성장 추세 시뮬레이션입니다.</p>
+          </div>
+        </div>
+
+        <!-- Recent Videos Section -->
+        <div class="modal-videos-section">
+          <h3>최근 및 화제 비디오 분석</h3>
+          <div id="modalVideosGrid" class="modal-videos-grid">
+            <!-- Dynamic Video items injected by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Application Script -->
+  <script src="app.js"></script>
+  <script>
+    // Initialize Lucide Icons initially
+    lucide.createIcons();
+  </script>
+</body>
+</html>
